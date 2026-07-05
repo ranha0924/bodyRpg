@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>Body Knight — M0 제스처 프로토타입</title>
+  <style>
+    body { margin: 0; background: #0e0b16; color: #ddd; font: 14px/1.5 monospace; padding: 16px; }
+    a { color: #8fd7a0; }
+    h1 { font-size: 18px; color: #ffd75e; }
+    .row { display: flex; gap: 16px; flex-wrap: wrap; }
+    #stage { position: relative; width: 640px; height: 480px; background: #000; border: 1px solid #333; border-radius: 8px; overflow: hidden; flex: none; }
+    #stage video, #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; transform: scaleX(-1); }
+    .panel { flex: 1; min-width: 320px; }
+    #log { height: 300px; overflow-y: auto; background: #14101f; border: 1px solid #333; border-radius: 8px; padding: 8px; }
+    .evt { padding: 1px 4px; }
+    .evt.SWING { color: #ff9f43; } .evt.BLOCK_START, .evt.BLOCK_END { color: #54a0ff; }
+    .evt.POTION { color: #2ecc71; } .evt.DODGE { color: #f368e0; }
+    pre { background: #14101f; border: 1px solid #333; border-radius: 8px; padding: 8px; font-size: 12px; }
+    button { font: inherit; padding: 8px 16px; background: #2d2440; color: #ffd75e; border: 1px solid #554; border-radius: 6px; cursor: pointer; }
+    button:disabled { opacity: 0.5; cursor: default; }
+  </style>
+</head>
+<body>
+  <h1>M0 — 제스처 프로토타입 <a href="/index.html" style="font-size:13px">← 게임으로</a></h1>
+  <div class="row">
+    <div id="stage"><canvas id="overlay" width="640" height="480"></canvas></div>
+    <div class="panel">
+      <p><button id="start">카메라 시작</button> <span id="status">대기 중 — 키보드 디버그(1/2/3/4)는 카메라 없이도 동작</span></p>
+      <div id="log"></div>
+      <p>임계값 (config/gestureThresholds.ts)</p>
+      <pre id="thresholds"></pre>
+    </div>
+  </div>
+  <script type="module" src="/src/m0/main.ts"></script>
+</body>
+</html>
