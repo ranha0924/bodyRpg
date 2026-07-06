@@ -45,21 +45,21 @@ describe('BLOCK 판정 (block.ts)', () => {
     const events = runEngine(blockHold as Fixture);
     const types = events.map((e) => e.type);
     expect(types).toEqual(['BLOCK_START', 'BLOCK_END']);
-    // 유지 100ms 이후에 START
-    expect(events[0].t).toBeGreaterThanOrEqual(3 / 30 + 0.1 - 1e-9);
+    // 유지 시간(blockHoldMs) 이후에 START
+    expect(events[0].t).toBeGreaterThanOrEqual(3 / 30 + cfg.blockHoldMs / 1000 - 1e-9);
   });
 });
 
 describe('POTION 판정 (potion.ts + 유지 시간)', () => {
-  it('입가 0.8초 유지 시 정확히 1회 발동한다', () => {
+  it('입가에 potionHoldMs 유지 시 정확히 1회 발동한다', () => {
     const events = runEngine(potionHold as Fixture);
     const potions = events.filter((e) => e.type === 'POTION');
     expect(potions).toHaveLength(1);
-    expect(potions[0].t).toBeGreaterThanOrEqual(5 / 30 + 0.8 - 1e-9);
+    expect(potions[0].t).toBeGreaterThanOrEqual(5 / 30 + cfg.potionHoldMs / 1000 - 1e-9);
     expect(events.every((e) => e.type === 'POTION')).toBe(true); // 다른 오발 없음
   });
 
-  it('0.5초 유지로는 발동하지 않는다', () => {
+  it('유지 시간 미달로는 발동하지 않는다', () => {
     const events = runEngine(potionShort as Fixture);
     expect(events.filter((e) => e.type === 'POTION')).toHaveLength(0);
   });

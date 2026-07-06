@@ -6,7 +6,9 @@ import { startPoseTracker } from '../vision/poseTracker';
 import { gestureBus } from '../vision/gestureBus';
 import { installKeyboardDebug } from '../debug/keyboardInput';
 import { thresholds } from '../config/gestureThresholds';
-import type { RawLandmark } from '../vision/types';
+import { dist } from '../vision/normalize';
+import { isBlockPose } from '../vision/gestures/block';
+import type { NormFrame, RawLandmark } from '../vision/types';
 
 installKeyboardDebug();
 
@@ -46,7 +48,37 @@ startBtn.addEventListener('click', async () => {
   }
 });
 
-function draw(lm: RawLandmark[] | null): void {
+// ── 실시간 지표 HUD: 임계값 대비 현재 값 — 인식 튜닝용 ──
+const metricsEl = document.getElementById('metrics')!;
+const buf: NormFrame[] = [];
+
+function updateMetrics(frame: NormFrame | null): void {
+  if (!frame) return;
+  buf.push(frame);
+  while (buf.length > 2 && buf[0].t < frame.t - 1) buf.shift();
+  const prev = buf.length >= 2 ? buf[buf.length - 2] : null;
+  const dt = prev ? frame.t - prev.t : 0;
+  const spd = (a: keyof NormFrame & ('leftWrist' | 'rightWrist')) =>
+    prev && dt > 0 ? dist(frame[a], prev[a]) / dt : 0;
+  const t0 = frame.t - thresholds.dodgeWindowMs / 1000;
+  let start = frame;
+  for (let i = buf.length - 1; i >= 0; i--) {
+    if (buf[i].t < t0) break;
+    start = buf[i];
+  }
+  const dx = frame.center.x - start.center.x;
+  const mouthD = Math.min(dist(frame.leftWrist, frame.mouth), dist(frame.rightWrist, frame.mouth));
+  const bar = (v: number, thr: number) => (v >= thr ? '◆ 충족' : '');
+  metricsEl.textContent = [
+    `SWING  손목속도 L ${spd('leftWrist').toFixed(1)} / R ${spd('rightWrist').toFixed(1)}  (임계 ${thresholds.swingSpeed}) ${bar(Math.max(spd('leftWrist'), spd('rightWrist')), thresholds.swingSpeed)}`,
+    `BLOCK  교차자세 ${isBlockPose(frame, thresholds) ? 'YES ◆' : 'no'}  (유지 ${thresholds.blockHoldMs}ms)`,
+    `POTION 입-손목 거리 ${mouthD.toFixed(2)}  (반경 ${thresholds.potionRadius}, ${thresholds.potionHoldMs}ms 유지) ${mouthD <= thresholds.potionRadius ? '◆ 반경 안' : ''}`,
+    `DODGE  이동량 ${Math.abs(dx).toFixed(2)}  (임계 ${thresholds.dodgeDistance} / ${thresholds.dodgeWindowMs}ms) ${bar(Math.abs(dx), thresholds.dodgeDistance)}`,
+  ].join('\n');
+}
+
+function draw(lm: RawLandmark[] | null, frame: NormFrame | null): void {
+  updateMetrics(frame);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (!lm) return;
   ctx.strokeStyle = '#39ff88';

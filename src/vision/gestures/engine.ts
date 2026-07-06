@@ -30,11 +30,12 @@ export class GestureEngine {
     const canEmit = f.t - this.lastEmitT >= this.cfg.cooldownMs / 1000;
 
     // --- BLOCK (유지형, 최우선) ---
-    if (isBlockPose(f, this.cfg)) {
+    // 유지형이라 공통 쿨다운을 적용하지 않는다 — 직전에 SWING이 오발돼도 막기는 즉시 인정.
+    const inBlockPose = isBlockPose(f, this.cfg);
+    if (inBlockPose) {
       if (this.blockSince === null) this.blockSince = f.t;
-      if (!this.blockHeld && canEmit && f.t - this.blockSince >= this.cfg.blockHoldMs / 1000) {
+      if (!this.blockHeld && f.t - this.blockSince >= this.cfg.blockHoldMs / 1000) {
         this.blockHeld = true;
-        this.lastEmitT = f.t;
         out.push({ type: 'BLOCK_START', confidence: 1, t: f.t, source: 'pose' });
       }
     } else {
@@ -44,7 +45,9 @@ export class GestureEngine {
         out.push({ type: 'BLOCK_END', confidence: 1, t: f.t, source: 'pose' });
       }
     }
-    if (this.blockHeld) {
+    // 블록 "자세"에 들어있는 동안은 (유지 시간 충족 전이라도) 하위 제스처를 억제 —
+    // 팔을 교차하는 빠른 움직임이 SWING으로 오발되는 것을 방지 (우선순위 BLOCK > 나머지).
+    if (inBlockPose || this.blockHeld) {
       this.trackPotion(f, false);
       return out;
     }
@@ -54,6 +57,8 @@ export class GestureEngine {
       const dodge = detectDodge(this.history, this.cfg);
       if (dodge) {
         this.lastEmitT = f.t;
+        // 이동 후 잔여 변위로 재발동하지 않도록 기준점 리셋
+        this.history = [f];
         out.push({ type: 'DODGE', confidence: dodge.confidence, t: f.t, dir: dodge.dir, source: 'pose' });
         this.trackPotion(f, false);
         return out;

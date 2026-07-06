@@ -15,6 +15,10 @@ export function normalizeLandmarks(lm: RawLandmark[], t: number): NormFrame | nu
   const ls = lm[LM.shoulderL];
   const rs = lm[LM.shoulderR];
   if (!ls || !rs) return null;
+  // 어깨가 화면에서 신뢰도 낮게 잡히는 프레임은 버린다 (지터로 인한 오판정 방지)
+  if ((ls.visibility !== undefined && ls.visibility < 0.3) || (rs.visibility !== undefined && rs.visibility < 0.3)) {
+    return null;
+  }
   const width = Math.hypot(ls.x - rs.x, ls.y - rs.y);
   if (width < 1e-3) return null;
   const cx = (ls.x + rs.x) / 2;

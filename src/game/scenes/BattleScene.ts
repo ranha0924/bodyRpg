@@ -30,6 +30,8 @@ export class BattleScene extends Phaser.Scene {
   private sword!: Phaser.GameObjects.Image;
   private shield!: Phaser.GameObjects.Image;
   private swordHome = { x: 0, y: 0, angle: 25 };
+  private bossIdleKey = 'bk-boss';
+  private swordRestKey = 'bk-sword';
 
   constructor() {
     super('Battle');
@@ -47,6 +49,22 @@ export class BattleScene extends Phaser.Scene {
     this.load.image('bk-boss-img', 'assets/boss1.png');
     this.load.image('bk-sword-img', 'assets/sword_arm.png');
     this.load.image('bk-shield-img', 'assets/shield.png');
+    // 보스 포즈 세트 (있는 것만 사용 — 없으면 idle 유지 + 틴트/트윈 연출로 폴백)
+    this.load.image('bk-boss-tel-block', 'assets/boss1_tel_overhead.png');
+    this.load.image('bk-boss-tel-dodge', 'assets/boss1_tel_sweep.png');
+    this.load.image('bk-boss-attack', 'assets/boss1_attack.png');
+    this.load.image('bk-boss-stagger', 'assets/boss1_stagger.png');
+    this.load.image('bk-sword-swing', 'assets/sword_swing.png');
+    this.load.image('bk-potion-hand', 'assets/potion_hand.png');
+  }
+
+  /** 포즈 텍스처가 있으면 교체, 없으면 idle 유지. key=null → idle 복귀. */
+  private setBossPose(key: string | null): void {
+    const target = key && this.textures.exists(key) ? key : this.bossIdleKey;
+    if (this.boss.texture.key === target) return;
+    this.boss.setTexture(target);
+    this.bossBaseScale = (this.scale.height * 0.62) / this.boss.height;
+    this.boss.setScale(this.bossBaseScale);
   }
 
   create(): void {
@@ -67,6 +85,7 @@ export class BattleScene extends Phaser.Scene {
 
     // 보스 (프리렌더 스프라이트 우선)
     const bossKey = this.textures.exists('bk-boss-img') ? 'bk-boss-img' : 'bk-boss';
+    this.bossIdleKey = bossKey;
     this.boss = this.add.image(W / 2, H * 0.44, bossKey).setDepth(5);
     this.bossBaseScale = (H * 0.62) / this.boss.height;
     this.boss.setScale(this.bossBaseScale);
@@ -81,6 +100,7 @@ export class BattleScene extends Phaser.Scene {
 
     // 1인칭 오버레이
     const swordKey = this.textures.exists('bk-sword-img') ? 'bk-sword-img' : 'bk-sword';
+    this.swordRestKey = swordKey;
     this.swordHome = { x: W * 0.8, y: H * 0.94, angle: swordKey === 'bk-sword' ? 25 : 0 };
     this.sword = this.add.image(this.swordHome.x, this.swordHome.y, swordKey).setAngle(this.swordHome.angle).setDepth(20);
     if (swordKey === 'bk-sword-img') {
@@ -148,6 +168,7 @@ export class BattleScene extends Phaser.Scene {
       switch (ev.type) {
         case 'TELEGRAPH_START':
           this.showTelegraph(ev.attack);
+          this.setBossPose(ev.attack.counter === 'BLOCK' ? 'bk-boss-tel-block' : 'bk-boss-tel-dodge');
           break;
         case 'WINDOW_START':
           this.telegraphRing.setStrokeStyle(7, 0xff4444);
@@ -156,6 +177,10 @@ export class BattleScene extends Phaser.Scene {
           break;
         case 'ATTACK_HIT':
           this.hideTelegraph();
+          this.setBossPose('bk-boss-attack');
+          this.time.delayedCall(450, () => {
+            if (this.scene.isActive() && this.sm.phase !== 'opening') this.setBossPose(null);
+          });
           this.bossLunge();
           flash(this, 0xff2222, 150);
           shake(this, 0.02, 260);
@@ -164,14 +189,17 @@ export class BattleScene extends Phaser.Scene {
           break;
         case 'COUNTER_SUCCESS':
           this.hideTelegraph();
+          this.setBossPose(null);
           flash(this, 0xffffff, 80);
           floatText(this, W / 2, H * 0.55, ev.input === 'BLOCK' ? '막기 성공!' : '회피 성공!', '#7cfc00');
           break;
         case 'OPENING_START':
           this.setOpening(true);
+          this.setBossPose('bk-boss-stagger');
           break;
         case 'OPENING_END':
           this.setOpening(false);
+          this.setBossPose(null);
           break;
         case 'PLAYER_SWING_HIT':
           this.bossHit(ev.damage);
@@ -251,13 +279,16 @@ export class BattleScene extends Phaser.Scene {
     const H = this.scale.height;
     this.tweens.killTweensOf(this.sword);
     const { x, y, angle } = this.swordHome;
+    const hasSwingFrame = this.textures.exists('bk-sword-swing');
+    if (hasSwingFrame) this.sword.setTexture('bk-sword-swing');
     this.sword.setPosition(x, y).setAngle(angle);
     this.tweens.chain({
       targets: this.sword,
       tweens: [
-        { x: W * 0.3, y: H * 0.52, angle: -85, duration: 110, ease: 'Cubic.easeIn' },
+        { x: W * 0.3, y: H * 0.52, angle: hasSwingFrame ? -30 : -85, duration: 110, ease: 'Cubic.easeIn' },
         { x, y, angle, duration: 260, delay: 60, ease: 'Cubic.easeOut' },
       ],
+      onComplete: () => this.sword.setTexture(this.swordRestKey),
     });
     const slash = this.add
       .line(0, 0, W * 0.74, H * 0.86, W * 0.3, H * 0.46, 0xffffff)
@@ -294,7 +325,9 @@ export class BattleScene extends Phaser.Scene {
   private animPotion(): void {
     const W = this.scale.width;
     const H = this.scale.height;
-    const b = this.add.image(W * 0.5, H * 1.02, 'bk-potion').setDepth(22);
+    const potionKey = this.textures.exists('bk-potion-hand') ? 'bk-potion-hand' : 'bk-potion';
+    const b = this.add.image(W * 0.5, H * 1.02, potionKey).setDepth(22);
+    if (potionKey === 'bk-potion-hand') b.setScale((H * 0.5) / b.height);
     this.tweens.chain({
       targets: b,
       tweens: [

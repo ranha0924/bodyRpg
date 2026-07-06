@@ -85,14 +85,14 @@ write('potion_short.json', seq(20, (lm, i) => {
   if (i >= 5) lm[16] = { x: 0.5, y: 0.42 };
 }));
 
-// ── DODGE: 5프레임 대기 → 몸통 전체 x 이동 (프레임당 0.03, 최대 0.18 = 0.9 어깨폭)
+// ── DODGE: 5프레임 대기 → 몸통 전체 x 이동 (프레임당 0.015, 최대 0.08 = 0.4 어깨폭 사이드스텝)
 write('dodge_right.json', seq(20, (lm, i) => {
-  if (i >= 5) shiftBody(lm, Math.min(0.03 * (i - 4), 0.18));
+  if (i >= 5) shiftBody(lm, Math.min(0.015 * (i - 4), 0.08));
 }));
 
 // ── 우선순위 DODGE > SWING: 몸통 이동 + 동시에 오른손목 상대 이동(스윙 속도급)
 write('dodge_swing_priority.json', seq(16, (lm, i) => {
-  if (i >= 5) shiftBody(lm, Math.min(0.03 * (i - 4), 0.18));
+  if (i >= 5) shiftBody(lm, Math.min(0.03 * (i - 4), 0.09));
   const rel = Math.max(-0.3, -0.06 * Math.max(0, i - 4));
   lm[16].x += rel;
 }));

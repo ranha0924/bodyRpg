@@ -36,11 +36,11 @@ src/
 
 ## 제스처 판정 사양 (GAME_DESIGN.md §4와 동기 유지)
 
-* SWING: 손목(15/16) 정규화 속도 > 임계값, 3프레임 연속
-* BLOCK: 양 손목 x좌표 교차 + 얼굴~가슴 높이, 유지형
-* POTION: 손목이 입(9/10) 반경 내 0.8초 유지
-* DODGE: 어깨 중심(11/12)의 x 이동 > 임계값
-* 공통: 쿨다운 300ms, 우선순위 BLOCK > DODGE > SWING > POTION
+* SWING: 손목(15/16) 정규화 속도 > 임계값, swingFrames(기본 2)프레임 연속
+* BLOCK: 양 손목 x좌표 교차 + 얼굴~가슴 높이, 유지형. 블록 "자세" 중에는 하위 제스처 억제(오발 방지)
+* POTION: 손목이 입(9/10) 반경 내 potionHoldMs(기본 0.6초) 유지
+* DODGE: 어깨 중심(11/12)의 x 이동 > 임계값. 발동 시 기준점 리셋(잔여 변위 재발동 방지)
+* 공통: 쿨다운 300ms — 발동형(SWING/DODGE/POTION) 공유, 유지형 BLOCK은 제외. 우선순위 BLOCK > DODGE > SWING > POTION
 * 임계값은 전부 `config/gestureThresholds.ts` 한 파일에 모을 것 (캘리브레이션이 여기를 덮어씀)
 
 ## 구현 순서 (마일스톤 — 순서 변경 금지)

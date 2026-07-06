@@ -11,8 +11,9 @@ import type { NormFrame, RawLandmark } from './types';
  */
 
 const WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
+// full 모델: lite보다 손목 추적 정확도가 눈에 띄게 좋다 (GPU delegate면 실시간 충분)
 const MODEL_URL =
-  'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+  'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task';
 
 export interface PoseTrackerHandle {
   video: HTMLVideoElement;

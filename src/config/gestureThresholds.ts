@@ -25,16 +25,23 @@ export interface GestureThresholds {
   cooldownMs: number;
 }
 
+/**
+ * 실사용 튜닝 이력 (v0.2 — 인식률 개선):
+ * - swingSpeed 3.5→2.5, swingFrames 3→2: MediaPipe 스무딩+저fps에서 3연속 고속 프레임은 과함
+ * - potionRadius 0.35→0.5: 손목 랜드마크는 입에서 원래 멀다 (손끝이 아님)
+ * - dodgeWindowMs 250→400, dodgeDistance 0.35→0.28: 실제 사이드스텝은 400~600ms
+ * - blockYMin/Max 확장, blockHoldMs 100→80: 막기 반응성
+ */
 export const defaultThresholds: GestureThresholds = {
-  swingSpeed: 3.5,
-  swingFrames: 3,
-  blockYMin: -1.0,
-  blockYMax: 0.4,
-  blockHoldMs: 100,
-  potionRadius: 0.35,
-  potionHoldMs: 800,
-  dodgeDistance: 0.35,
-  dodgeWindowMs: 250,
+  swingSpeed: 2.5,
+  swingFrames: 2,
+  blockYMin: -1.2,
+  blockYMax: 0.5,
+  blockHoldMs: 80,
+  potionRadius: 0.5,
+  potionHoldMs: 600,
+  dodgeDistance: 0.28,
+  dodgeWindowMs: 400,
   cooldownMs: 300,
 };
 

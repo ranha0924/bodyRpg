@@ -42,14 +42,16 @@ Boot(타이틀) → [Calibration(M2)] → Battle(보스1) → Rest(M2) → Battl
 
 모든 좌표는 어깨 폭으로 정규화(원점 = 어깨 중심, 단위 = 어깨폭, y는 아래가 +). 기본 임계값은 `src/config/gestureThresholds.ts` — 캘리브레이션(M2)이 이 값을 덮어씀.
 
-| 제스처 | 판정 | 기본 임계값 |
+| 제스처 | 판정 | 기본 임계값 (v0.2 튜닝) |
 |---|---|---|
-| SWING | 손목(15/16) 정규화 속도 > swingSpeed, swingFrames 프레임 연속 | 3.5 어깨폭/초, 3프레임 |
-| BLOCK | 양 손목 x 교차(어깨 좌우 기준 반전) + 얼굴~가슴 높이 밴드, 유지형(START/END 이벤트) | y ∈ [-1.0, 0.4], 유지 100ms |
-| POTION | 손목이 입(9/10 중점) 반경 potionRadius 내 potionHoldMs 유지, 반경 이탈 시 재장전 | 반경 0.35, 800ms |
-| DODGE | 어깨 중심(11/12)의 x 이동량 > dodgeDistance (dodgeWindowMs 내) | 0.35 어깨폭, 250ms |
+| SWING | 손목(15/16) 정규화 속도 > swingSpeed, swingFrames 프레임 연속 | 2.5 어깨폭/초, 2프레임 |
+| BLOCK | 양 손목 x 교차(어깨 좌우 기준 반전) + 얼굴~가슴 높이 밴드, 유지형(START/END 이벤트) | y ∈ [-1.2, 0.5], 유지 80ms |
+| POTION | 손목이 입(9/10 중점) 반경 potionRadius 내 potionHoldMs 유지, 반경 이탈 시 재장전 | 반경 0.5, 600ms |
+| DODGE | 어깨 중심(11/12)의 x 이동량 > dodgeDistance (dodgeWindowMs 내). 발동 시 기준점 리셋 | 0.28 어깨폭, 400ms |
 
-공통: 쿨다운 300ms(모든 발동형 이벤트 공유), 우선순위 BLOCK > DODGE > SWING > POTION. BLOCK 유지 중에는 다른 제스처 억제 (BLOCK_END 제외).
+공통: 쿨다운 300ms — 발동형(SWING/DODGE/POTION)만 공유하고 유지형 BLOCK은 면제(스윙 오발 직후에도 막기는 즉시 인정). 우선순위 BLOCK > DODGE > SWING > POTION — 블록 "자세"에 들어있는 동안은 유지 시간 충족 전이라도 하위 제스처를 억제한다(팔 교차 동작이 SWING으로 오발되는 것 방지).
+
+인식 백엔드: MediaPipe `pose_landmarker_full` (lite 대비 손목 추적 정확도 ↑), 어깨 visibility < 0.3 프레임은 폐기. 튜닝은 `/m0.html`의 실시간 지표 HUD(임계값 대비 현재 값)로 확인.
 
 ## §5 보스 라인업
 
